@@ -1,0 +1,41 @@
+import { useState, useRef } from 'react';
+import { Link, useSearchParams } from 'react-router';
+import { products, imagePath } from '../data/products.js';
+import { formatPrice } from '../lib/shop.js';
+import Icon from '../components/Icon.jsx';
+import Ornament from './Ornament.jsx';
+import { wrapColors, ribbonColors } from './data.js';
+import { createCardImage } from './card.js';
+import { playChime } from './Sound.jsx';
+const giftSets=products.filter(p=>p.category==='gift');
+export default function GiftStudio({onAdd,sound}) {
+  const [params]=useSearchParams();
+  const [gift,setGift]=useState(()=>giftSets.find(p=>p.id===Number(params.get('product')))?.id||giftSets[0].id);
+  const [boxId,setBoxId]=useState('burgundy');const [ribbonId,setRibbonId]=useState('gold');
+  const [angle,setAngle]=useState(-24);const [zoom,setZoom]=useState(false);
+  const [recipient,setRecipient]=useState('');const [message,setMessage]=useState('');const [sealed,setSealed]=useState(false);
+  const [notice,setNotice]=useState('');const [busy,setBusy]=useState(false);const [canShare]=useState(()=>typeof navigator.share==='function'&&typeof navigator.canShare==='function');
+  const product=giftSets.find(p=>p.id===gift)||giftSets[0];const box=wrapColors.find(c=>c.id===boxId);const ribbon=ribbonColors.find(c=>c.id===ribbonId);
+  const drag=useRef(null);
+  function updateMessage(value){setMessage(value);setSealed(false);setNotice('');}
+  async function exportCard(share=false){if(busy)return;setBusy(true);setNotice('');try{const blob=await createCardImage({recipient,message,sealed,box,ribbon});if(share){const file=new File([blob],'sabon-holiday-card.png',{type:'image/png'});if(navigator.canShare?.({files:[file]})){try{await navigator.share({title:'A little magic for you',files:[file]});setNotice('카드를 공유했습니다.');}catch(e){if(e.name!=='AbortError')setNotice('공유할 수 없습니다. 이미지로 저장해 주세요.');}return;}}const url=URL.createObjectURL(blob);const a=document.createElement('a');a.href=url;a.download='sabon-holiday-card.png';document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),1500);setNotice('홀리데이 카드 이미지를 저장했습니다.');}catch{setNotice('카드를 저장할 수 없습니다. 다시 시도해 주세요.');}finally{setBusy(false);}}
+  return <section className="gift-studio"><div className="studio-banner"><div className="wrap"><p className="season-kicker"><Ornament size={15}/> A LITTLE MAGIC, MADE BY YOU</p><h1>Gift <i>studio.</i></h1><p>소중한 사람을 위한 선물을 골라 나만의 포장과 메시지를 완성하세요.</p></div></div>
+    <div className="wrap studio-body section"><div className="breadcrumb"><Link to="/">HOME</Link> / GIFT STUDIO</div><div className="studio-layout">
+      <div className="studio-preview"><div className="studio-preview-heading"><span>THE GIFT ATELIER</span><button type="button" className="text-link" onClick={()=>setZoom(v=>!v)}>{zoom?'축소':'확대'} <Icon name={zoom?'minus':'plus'} size={16}/></button></div>
+      <div className={`box-stage${zoom?' is-zoomed':''}`} style={{'--box':box.color,'--box-dark':box.dark,'--box-light':box.light,'--ribbon':ribbon.color}}>
+        <div className="box-floor" aria-hidden="true"/><div className="box-rotator" style={{'--angle':`${angle}deg`}} onPointerDown={e=>{drag.current={x:e.clientX,angle};e.currentTarget.setPointerCapture(e.pointerId);}} onPointerMove={e=>{if(drag.current){let n=drag.current.angle+(e.clientX-drag.current.x)*.8;setAngle(((n+180)%360+360)%360-180);}}} onPointerUp={()=>{drag.current=null}} onPointerCancel={()=>{drag.current=null}} aria-hidden="true">
+          <div className="gift-box-3d"><div className="box-face box-front"><span className="box-brand">SABON</span><span className="box-mark"><Ornament size={31}/></span><span className="box-caption">THE HOLIDAY EDIT</span></div><div className="box-face box-back"><Ornament name="gift" size={45}/></div><div className="box-face box-left"/><div className="box-face box-right"/><div className="box-face box-top"><div className="gift-bow"><i/><i/><b/></div></div><div className="box-face box-bottom"/></div>
+        </div><span className="stage-caption">HOLIDAY GIFT WRAP</span></div>
+        <div className="rotation-controls"><button type="button" className="icon-button" aria-label="왼쪽으로 회전" onClick={()=>setAngle(v=>v<=-150?180:v-30)}><Icon name="left" size={20}/></button><label htmlFor="gift-angle"><span>360° VIEW</span><input id="gift-angle" type="range" min="-180" max="180" step="1" value={angle} onChange={e=>setAngle(Number(e.target.value))}/></label><button type="button" className="icon-button" aria-label="오른쪽으로 회전" onClick={()=>setAngle(v=>v>=150?-180:v+30)}><Icon name="right" size={20}/></button></div>
+        <p className="preview-note">드래그하거나 슬라이더를 조작해 선물 포장을 돌려보세요.</p>
+        <div className="selected-gift"><img src={imagePath(`${product.image}-320`)} alt={product.name} width="80" height="80" decoding="async"/><div><p className="eyebrow">YOUR SELECTION</p><strong>{product.name}</strong><span>{formatPrice(product.price)}</span></div><Link className="icon-button" to={`/products/${product.id}`} aria-label="선택한 상품 상세"><Icon name="right" size={20}/></Link></div>
+      </div><div className="studio-options"><div className="studio-step"><p className="eyebrow">01 / THE GIFT</p><h2>선물 선택</h2><label htmlFor="gift-select" className="sr-only">기프트 세트</label><select id="gift-select" value={gift} onChange={e=>{setGift(Number(e.target.value));setNotice('');}}>{giftSets.map(p=><option key={p.id} value={p.id}>{p.name} · {formatPrice(p.price)}</option>)}</select></div>
+      <div className="studio-step"><p className="eyebrow">02 / THE WRAP</p><h2>기프트 박스 컬러</h2><div className="swatch-group">{wrapColors.map(c=><button type="button" key={c.id} aria-pressed={c.id===boxId} className={`color-swatch${c.id===boxId?' chosen':''}`} onClick={()=>{setBoxId(c.id);setSealed(false);}}><span className="swatch-color" style={{background:c.color}}/>{c.label}</button>)}</div><h3>리본 컬러</h3><div className="swatch-group">{ribbonColors.map(c=><button type="button" key={c.id} aria-pressed={c.id===ribbonId} className={`color-swatch${c.id===ribbonId?' chosen':''}`} onClick={()=>{setRibbonId(c.id);setSealed(false);}}><span className="swatch-color ribbon-swatch" style={{background:c.color}}/>{c.label}</button>)}</div></div>
+      <div className="studio-step message-step"><p className="eyebrow">03 / THE MESSAGE</p><h2>홀리데이 메시지</h2><label htmlFor="recipient">받는 사람 (선택)</label><input id="recipient" placeholder="To. 소중한 사람에게" maxLength={24} value={recipient} onChange={e=>{setRecipient(e.target.value);setSealed(false);setNotice('');}}/><label htmlFor="gift-message">메시지</label><textarea id="gift-message" rows={3} maxLength={100} placeholder="당신의 겨울이 따뜻한 순간으로 가득하기를." value={message} onChange={e=>updateMessage(e.target.value)}/><small className="char-count">{message.length} / 100</small>
+      <div className="message-card" style={{'--card-color':box.color,'--card-ribbon':ribbon.color}}><div className="card-letter"><span>S A B O N</span><h3>A little magic<br/><i>for you.</i></h3>{recipient&&<p className="card-to">To. {recipient}</p>}<p className="card-message">{message||'당신의 겨울이 따뜻한 순간으로 가득하기를.'}</p>{sealed&&<div className="wax-seal" aria-label="왁스 실링 완료"><Ornament name="seal" size={47}/></div>}</div></div>
+      <button type="button" className="button outline seal-button" onClick={()=>{if(!sealed){setSealed(true);playChime(sound);setNotice('홀리데이 카드가 완성되었습니다.');}}} disabled={sealed}><Ornament name="seal" size={23}/>{sealed?'실링 완료':'실링 왁스 찍기'}</button>
+      <div className="card-export"><button type="button" className="button primary gold-shimmer" disabled={busy} onClick={()=>exportCard(false)}>카드 이미지 저장 <span aria-hidden="true">↓</span></button>{canShare&&<button type="button" className="button outline" disabled={busy} onClick={()=>exportCard(true)}>공유하기 <Icon name="right" size={17}/></button>}</div><p className="studio-status" role="status">{notice}</p>
+      </div><div className="studio-bag"><div><span>선택한 상품</span><strong>{formatPrice(product.price)}</strong></div><button type="button" className="button primary gold-shimmer" onClick={()=>onAdd(product.id)}>선물 장바구니 담기 <Icon name="bag" size={20}/></button><p>포장과 메시지 카드는 미리보기 및 이미지 저장용입니다. 상품만 장바구니에 담깁니다.</p></div></div>
+    </div></div>
+  </section>;
+}

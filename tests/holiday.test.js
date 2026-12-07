@@ -1,0 +1,14 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { readFileSync, existsSync } from 'node:fs';
+import { products } from '../src/data/products.js';
+import { budgets, doors, wrapColors, ribbonColors, selectBudget, selectOpened, giftContents } from '../src/holiday/data.js';
+import { wrapText } from '../src/holiday/card.js';
+test('seven unique calendar doors and valid product references',()=>{assert.deepEqual(doors.map(d=>d.id),[1,2,3,4,5,6,7]);for(const d of doors){if(d.kind==='product')assert.ok(products.some(p=>p.id===d.productId));}assert.ok(doors.some(d=>d.kind==='coupon'));assert.ok(doors.some(d=>d.kind==='message'));});
+test('opened-door persistence rejects invalid IDs and malformed storage',()=>{assert.deepEqual(selectOpened('[1,1,2,9,"3",7]'),[1,2,7]);assert.deepEqual(selectOpened('broken'),[]);assert.deepEqual(selectOpened('{}'),[]);});
+test('budget bands are exhaustive and non-overlapping, including exact boundaries',()=>{const all=budgets.flatMap(b=>selectBudget(products,b.id));assert.equal(all.length,products.length);assert.equal(new Set(all.map(p=>p.id)).size,products.length);const boundaries=[{id:1,price:49999},{id:2,price:50000},{id:3,price:99999},{id:4,price:100000}];assert.deepEqual(selectBudget(boundaries,'under50').map(p=>p.id),[1]);assert.deepEqual(selectBudget(boundaries,'50to100').map(p=>p.id),[2,3]);assert.deepEqual(selectBudget(boundaries,'over100').map(p=>p.id),[4]);});
+test('holiday gift set back cards have known contents',()=>{for(const p of products.filter(p=>p.category==='gift'&&p.holiday))assert.ok(giftContents[p.id]);});
+test('gift wrapping has valid palette options and exact holiday colors',()=>{assert.equal(wrapColors.length,3);assert.equal(ribbonColors.length,3);assert.equal(wrapColors[0].color,'#4A151B');assert.equal(wrapColors[1].color,'#132924');assert.equal(wrapColors[2].color,'#FAF7F2');assert.equal(ribbonColors[0].color,'#D8B878');});
+test('Korean message wrapping preserves line breaks and bounds exported text',()=>{assert.deepEqual(wrapText('가나다라\n마바',s=>s.length<=2,4),['가나','다라','마바']);assert.deepEqual(wrapText('abcdefghijk',s=>s.length<=4,2),['abcd','efg…']);});
+test('all sound assets are local and Netlify permits same-origin audio',()=>{for(const f of ['holiday-room.mp3','chime.mp3'])assert.ok(existsSync(new URL(`../public/audio/${f}`,import.meta.url)));const headers=readFileSync(new URL('../public/_headers',import.meta.url),'utf8');assert.match(headers,/media-src 'self'/);});
+test('holiday modules contain no off-site page links, hard-coded year or native alerts',()=>{for(const f of ['Intro.jsx','Hero.jsx','Advent.jsx','GiftFinder.jsx','GiftStudio.jsx','Sound.jsx','Dialog.jsx','SeasonTransition.jsx']){const s=readFileSync(new URL(`../src/holiday/${f}`,import.meta.url),'utf8');assert.doesNotMatch(s,/2026|사용자가 제공|https?:\/\/|\b(?:alert|confirm|prompt|window\.open)\s*\(/);}});
