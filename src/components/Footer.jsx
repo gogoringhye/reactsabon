@@ -1,0 +1,4 @@
+import { Link } from 'react-router';
+export default function Footer() {
+  return <footer className="footer"><div className="wrap footer-inner"><div><div className="footer-brand">SABON<span>HOLIDAY EDIT / REACT STUDY</span></div><p>향기로 기억하는 일상의 작은 순간.</p></div><div><h3>EXPLORE</h3><Link to="/shop?category=holiday">Holiday collection</Link><Link to="/shop">Shop all</Link><Link to="/wishlist">Wishlist</Link><Link to="/cart">Shopping bag</Link></div><div><h3>ABOUT THIS PROJECT</h3><p>React · Vite · React Router</p><p>사용자가 제공한 로컬 이미지로 구현한 비공식 학습용 사이트입니다. 실제 주문 및 결제는 제공하지 않습니다.</p><a href="https://www.sabon.co.kr/proc/2026-HOLIDAY.html" target="_blank" rel="noreferrer">공식 참고 페이지 ↗</a></div></div><div className="wrap footer-bottom">EDUCATIONAL PORTFOLIO · NOT AFFILIATED WITH SABON</div></footer>;
+}
